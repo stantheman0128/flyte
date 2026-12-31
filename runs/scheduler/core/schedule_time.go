@@ -97,6 +97,11 @@ func GetCatchUpTimes(t *models.Trigger, to time.Time) ([]time.Time, error) {
 	}
 
 	lastExecTime := startTimeFallback(t)
+	// A deploy can change the schedule without moving UpdatedAt, so skip times before it.
+	// Not done in startTimeFallback, which also sets the phase of fixed-rate schedules.
+	if t.DeployedAt.After(lastExecTime) {
+		lastExecTime = t.DeployedAt
+	}
 	currTime, err := StartTime(t)
 	if err != nil {
 		return nil, err
